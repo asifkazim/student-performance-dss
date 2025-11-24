@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title th:text="${student != null ? student.name + ' - Performance' : 'Student Performance'}">Student Performance</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: layout(
+    ~{::title},
+    ~{::#content},
+    ~{::#scripts}
+)}">
+    <div id="content">
+        <div class="container-fluid mt-4">
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a th:href="@{/}">Home</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/students}">Students</a></li>
+                    <li class="breadcrumb-item active" th:text="${student.name}">Student Name</li>
+                </ol>
+            </nav>
+
+            <!-- Student Header -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-placeholder rounded-circle text-white d-flex align-items-center justify-content-center me-4"
+                                     style="width: 80px; height: 80px; font-size: 2rem;"
+                                     th:text="${student.name != null and student.name.length() > 0 ? student.name.substring(0, 1) : 'S'}">
+                                    S
+                                </div>
+                                <div>
+                                    <h2 class="mb-2" th:text="${student.name}">John Smith</h2>
+                                    <p class="text-muted mb-2">
+                                        <strong>Student ID:</strong> <span th:text="${student.studentId}">STU001</span>
+                                    </p>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="badge bg-secondary" th:text="${student.classSection}">10-A</span>
+                                        <span class="badge bg-info" th:text="${student.age + ' years'}">16 years</span>
+                                        <span th:if="${student.gender == 'Male'}" class="badge bg-info">Male</span>
+                                        <span th:if="${student.gender == 'Female'}" class="badge bg-pink">Female</span>
+                                        <span th:if="${student.email != null}" class="badge bg-success" th:text="${student.email}">email@school.edu</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <a th:href="@{/students/{id}(id=${student.id})}" class="btn btn-outline-secondary mb-2">
+                                <i class="fas fa-user me-1"></i> View Profile
+                            </a>
+                            <div class="dropdown d-inline">
+                                <button class="btn btn-primary dropdown-toggle mb-2" type="button" data-bs-toggle="dropdown">
+                                    <i class="fas fa-brain me-1"></i> Generate Prediction
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li><a class="dropdown-item" th:href="@{/students/{studentId}/predict/MATH101(studentId=${student.studentId})}"><i class="fas fa-calculator me-2"></i>Mathematics</a></li>
+                                    <li><a class="dropdown-item" th:href="@{/students/{studentId}/predict/SCI201(studentId=${student.studentId})}"><i class="fas fa-flask me-2"></i>Science</a></li>
+                                    <li><a class="dropdown-item" th:href="@{/students/{studentId}/predict/ENG101(studentId=${student.studentId})}"><i class="fas fa-book me-2"></i>English</a></li>
+                                    <li><a class="dropdown-item" th:href="@{/students/{studentId}/predict/CS101(studentId=${student.studentId})}"><i class="fas fa-laptop me-2"></i>Computer Science</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Overview Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-primary text-white h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-chart-line fa-3x mb-3 opacity-75"></i>
+                            <h5 class="card-title">Overall Average</h5>
+                            <h2 class="mb-0" th:text="${summary != null and summary.overallAverage != null ? #numbers.formatDecimal(summary.overallAverage, 1, 1) + '%' : 'N/A'}">85.5%</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-success text-white h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-book fa-3x mb-3 opacity-75"></i>
+                            <h5 class="card-title">Subjects</h5>
+                            <h2 class="mb-0" th:text="${performances != null ? #lists.size(performances) : 0}">5</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-info text-white h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-clipboard-check fa-3x mb-3 opacity-75"></i>
+                            <h5 class="card-title">Assessments</h5>
+                            <h2 class="mb-0" th:text="${assessments != null ? #lists.size(assessments) : 0}">12</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card bg-warning text-white h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-star fa-3x mb-3 opacity-75"></i>
+                            <h5 class="card-title">Performance</h5>
+                            <h4 class="mb-0" th:if="${summary != null and summary.overallAverage != null and summary.overallAverage >= 80}">Excellent</h4>
+                            <h4 class="mb-0" th:if="${summary != null and summary.overallAverage != null and summary.overallAverage >= 70 and summary.overallAverage < 80}">Good</h4>
+                            <h4 class="mb-0" th:if="${summary != null and summary.overallAverage != null and summary.overallAverage < 70}">Needs Work</h4>
+                            <h4 class="mb-0" th:if="${summary == null or summary.overallAverage == null}">N/A</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- Left Column: Subject Performance & Assessments -->
+                <div class="col-lg-8">
+                    <!-- Subject Performance Table -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0"><i class="fas fa-book me-2"></i>Subject Performance</h5>
+                            <span class="badge bg-light text-dark" th:text="${performances != null ? #lists.size(performances) + ' subjects' : '0 subjects'}">5 subjects</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Score</th>
+                                        <th>Grade</th>
+                                        <th>GPA</th>
+                                        <th>Attendance</th>
+                                        <th>Participation</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:if="${performances == null or performances.empty}">
+                                        <td colspan="7" class="text-center py-5 text-muted">
+                                            <i class="fas fa-info-circle fa-3x mb-3 d-block opacity-50"></i>
+                                            <p class="mb-0">No subject performance data available yet.</p>
+                                        </td>
+                                    </tr>
+                                    <tr th:each="perf : ${performances}" class="align-middle">
+                                        <td>
+                                            <strong th:text="${perf.subject.subjectName}">Mathematics</strong><br>
+                                            <small class="text-muted" th:text="${perf.subject.subjectCode}">MATH101</small>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <span class="fw-bold me-2" th:text="${#numbers.formatDecimal(perf.percentage, 1, 1)} + '%'">87.5%</span>
+                                                <div class="progress" style="width: 80px; height: 8px;">
+                                                    <div class="progress-bar"
+                                                         th:classappend="${perf.percentage >= 80 ? 'bg-success' : (perf.percentage >= 70 ? 'bg-warning' : 'bg-danger')}"
+                                                         th:style="'width: ' + ${perf.percentage} + '%'"
+                                                         role="progressbar"></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="badge grade-badge"
+                                                  th:classappend="${(perf.grade == 'A+' or perf.grade == 'A') ? 'bg-success' : ((perf.grade == 'A-' or perf.grade == 'B+' or perf.grade == 'B') ? 'bg-warning' : 'bg-danger')}"
+                                                  th:text="${perf.grade}">A</span>
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold" th:text="${perf.gpa}">3.7</span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <span th:text="${#numbers.formatDecimal(perf.attendanceRate, 1, 0)} + '%'">95%</span>
+                                                <i th:if="${perf.attendanceRate >= 90}" class="fas fa-check-circle text-success ms-2"></i>
+                                                <i th:if="${perf.attendanceRate < 90}" class="fas fa-exclamation-triangle text-warning ms-2"></i>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span th:text="${perf.classParticipation} + '/10'">8/10</span>
+                                        </td>
+                                        <td>
+                                            <a th:href="@{/students/{studentId}/predict/{subjectCode}(studentId=${student.studentId}, subjectCode=${perf.subject.subjectCode})}"
+                                               class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-brain"></i> Predict
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Assessments -->
+                    <div class="card">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-clipboard-list me-2"></i>Recent Assessments</h5>
+                        </div>
+                        <div class="card-body">
+                            <div th:if="${assessments == null or assessments.empty}" class="text-center text-muted py-4">
+                                <i class="fas fa-clipboard-list fa-4x mb-3 opacity-50"></i>
+                                <p class="mb-0">No assessment records found.</p>
+                            </div>
+                            <div th:each="assess : ${assessments}" class="border rounded p-3 mb-3">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h6 class="mb-1" th:text="${assess.assessment.title}">Algebra Midterm Exam</h6>
+                                        <small class="text-muted" th:text="${assess.assessment.subject.subjectName}">Mathematics</small>
+                                    </div>
+                                    <span th:if="${assess.status == 'GRADED'}" class="badge bg-success">GRADED</span>
+                                    <span th:if="${assess.status == 'SUBMITTED'}" class="badge bg-warning">SUBMITTED</span>
+                                    <span th:if="${assess.status == 'LATE'}" class="badge bg-danger">LATE</span>
+                                    <span th:if="${assess.status == 'PENDING'}" class="badge bg-secondary">PENDING</span>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <small class="text-muted d-block">Marks Obtained</small>
+                                        <strong th:text="${assess.marksObtained} + '/' + ${assess.assessment.maxMarks}">85/100</strong>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <small class="text-muted d-block">Percentage</small>
+                                        <strong th:text="${#numbers.formatDecimal(assess.percentage, 1, 1)} + '%'">85.0%</strong>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <small class="text-muted d-block">Grade</small>
+                                        <span class="badge"
+                                              th:classappend="${(assess.grade == 'A+' or assess.grade == 'A') ? 'bg-success' : ((assess.grade == 'A-' or assess.grade == 'B+' or assess.grade == 'B') ? 'bg-warning' : 'bg-danger')}"
+                                              th:text="${assess.grade}">A</span>
+                                    </div>
+                                </div>
+                                <div th:if="${assess.feedback != null and !assess.feedback.isEmpty()}" class="mt-2">
+                                    <small class="text-muted d-block">Feedback:</small>
+                                    <p class="mb-0 small" th:text="${assess.feedback}">Good work!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Sidebar -->
+                <div class="col-lg-4">
+                    <!-- Performance Chart -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Performance Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="performanceChart" height="250"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Assessment Type Breakdown -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>Assessment Breakdown</h5>
+                        </div>
+                        <div class="card-body">
+                            <div th:if="${summary != null and summary.averageByAssessmentType != null and !summary.averageByAssessmentType.isEmpty()}">
+                                <div th:each="entry : ${summary.averageByAssessmentType}" class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="fw-bold" th:text="${entry.key}">EXAM</span>
+                                        <span th:text="${#numbers.formatDecimal(entry.value, 1, 1)} + '%'">85.5%</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar"
+                                             th:classappend="${entry.value >= 80 ? 'bg-success' : (entry.value >= 70 ? 'bg-warning' : 'bg-danger')}"
+                                             th:style="'width: ' + ${entry.value} + '%'"
+                                             role="progressbar"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div th:if="${summary == null or summary.averageByAssessmentType == null or summary.averageByAssessmentType.isEmpty()}" 
+                                 class="text-center text-muted py-3">
+                                <i class="fas fa-chart-bar fa-3x mb-2 opacity-50"></i>
+                                <p class="mb-0 small">No assessment data available</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Predictions -->
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-brain me-2"></i>Quick Predictions</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted small mb-3">Generate AI predictions for subjects:</p>
+                            <div class="d-grid gap-2">
+                                <a th:href="@{/students/{studentId}/predict/MATH101(studentId=${student.studentId})}"
+                                   class="btn btn-outline-primary text-start">
+                                    <i class="fas fa-calculator me-2"></i>Mathematics
+                                </a>
+                                <a th:href="@{/students/{studentId}/predict/SCI201(studentId=${student.studentId})}"
+                                   class="btn btn-outline-success text-start">
+                                    <i class="fas fa-flask me-2"></i>Science
+                                </a>
+                                <a th:href="@{/students/{studentId}/predict/ENG101(studentId=${student.studentId})}"
+                                   class="btn btn-outline-info text-start">
+                                    <i class="fas fa-book me-2"></i>English
+                                </a>
+                                <a th:href="@{/students/{studentId}/predict/CS101(studentId=${student.studentId})}"
+                                   class="btn btn-outline-warning text-start">
+                                    <i class="fas fa-laptop me-2"></i>Computer Science
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script id="scripts" th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function() {
+            // Performance Distribution Chart
+            const ctx = document.getElementById('performanceChart');
+            if (ctx) {
+                const performances = /*[[${performances}]]*/ [];
+                
+                if (performances && performances.length > 0) {
+                    const labels = performances.map(p => p.subject.subjectName);
+                    const data = performances.map(p => p.percentage);
+                    const colors = ['#3498db', '#2ecc71', '#9b59b6', '#e74c3c', '#f39c12', '#1abc9c'];
+                    
+                    new Chart(ctx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: data,
+                                backgroundColor: colors,
+                                borderWidth: 2,
+                                borderColor: '#fff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        padding: 15,
+                                        usePointStyle: true,
+                                        font: { size: 11 }
+                                    }
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            return context.label + ': ' + context.parsed.toFixed(1) + '%';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                } else {
+                    ctx.parentElement.innerHTML = '<div class="text-center text-muted py-4"><i class="fas fa-chart-pie fa-3x mb-2 opacity-50"></i><p class="mb-0 small">No performance data</p></div>';
+                }
+            }
+        });
+    </script>
+</th:block>
+</body>
+</html>

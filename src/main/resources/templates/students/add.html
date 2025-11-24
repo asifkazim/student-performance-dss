@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Add Student</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: layout(
+    ~{::title},
+    ~{::#content},
+    ~{::#scripts}
+)}">
+    <div id="content">
+        <div class="container-fluid mt-4">
+            <!-- Breadcrumb -->
+            <nav aria-label="breadcrumb" class="mb-3">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a th:href="@{/}">Home</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/students}">Students</a></li>
+                    <li class="breadcrumb-item active">Add Student</li>
+                </ol>
+            </nav>
+
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-1"><i class="fas fa-user-plus me-2"></i>Add New Student</h1>
+                    <p class="text-muted mb-0">Register a new student in the system</p>
+                </div>
+                <a th:href="@{/students}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Back to Students
+                </a>
+            </div>
+
+            <!-- Add Student Form -->
+            <div class="row">
+                <div class="col-lg-8">
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-user-circle me-2"></i>Student Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/students/add}" th:object="${student}" method="post" id="studentForm">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="studentId" class="form-label">Student ID <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="studentId" th:field="*{studentId}"
+                                               placeholder="e.g., STU001" required>
+                                        <div class="form-text">Unique identifier for the student</div>
+                                        <div class="invalid-feedback">Please provide a valid student ID.</div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="name" class="form-label">Full Name <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="name" th:field="*{name}"
+                                               placeholder="e.g., John Smith" required>
+                                        <div class="invalid-feedback">Please provide the student's name.</div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4 mb-3">
+                                        <label for="age" class="form-label">Age <span class="text-danger">*</span></label>
+                                        <input type="number" class="form-control" id="age" th:field="*{age}"
+                                               min="10" max="25" required>
+                                        <div class="invalid-feedback">Age must be between 10 and 25.</div>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="gender" class="form-label">Gender</label>
+                                        <select class="form-select" id="gender" th:field="*{gender}">
+                                            <option value="">Select Gender</option>
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Other">Other</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4 mb-3">
+                                        <label for="classSection" class="form-label">Class Section <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="classSection" th:field="*{classSection}" required>
+                                            <option value="">Select Class</option>
+                                            <option value="10-A">10-A</option>
+                                            <option value="10-B">10-B</option>
+                                            <option value="11-A">11-A</option>
+                                            <option value="11-B">11-B</option>
+                                            <option value="12-A">12-A</option>
+                                            <option value="12-B">12-B</option>
+                                        </select>
+                                        <div class="invalid-feedback">Please select a class section.</div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="email" class="form-label">Email Address</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                            <input type="email" class="form-control" id="email" th:field="*{email}"
+                                                   placeholder="john.smith@school.edu">
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="phone" class="form-label">Phone Number</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                                            <input type="tel" class="form-control" id="phone" th:field="*{phone}"
+                                                   placeholder="555-0101">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="address" class="form-label">Address</label>
+                                    <textarea class="form-control" id="address" th:field="*{address}"
+                                              rows="3" placeholder="Enter student's complete address"></textarea>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label for="enrollmentDate" class="form-label">Enrollment Date</label>
+                                    <input type="date" class="form-control" id="enrollmentDate" th:field="*{enrollmentDate}">
+                                </div>
+
+                                <hr class="my-4">
+
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary btn-lg">
+                                        <i class="fas fa-save me-2"></i> Add Student
+                                    </button>
+                                    <button type="reset" class="btn btn-outline-secondary btn-lg">
+                                        <i class="fas fa-undo me-2"></i> Reset
+                                    </button>
+                                    <a th:href="@{/students}" class="btn btn-outline-danger btn-lg ms-auto">
+                                        <i class="fas fa-times me-2"></i> Cancel
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sidebar Help -->
+                <div class="col-lg-4">
+                    <div class="card mb-4">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Guidelines</h5>
+                        </div>
+                        <div class="card-body">
+                            <h6 class="text-info"><i class="fas fa-star me-2"></i>Required Information:</h6>
+                            <ul class="small mb-3">
+                                <li>Student ID (must be unique)</li>
+                                <li>Full Name</li>
+                                <li>Age (10-25 years)</li>
+                                <li>Class Section</li>
+                            </ul>
+
+                            <h6 class="text-secondary"><i class="fas fa-check me-2"></i>Optional Information:</h6>
+                            <ul class="small mb-3">
+                                <li>Gender</li>
+                                <li>Email Address</li>
+                                <li>Phone Number</li>
+                                <li>Physical Address</li>
+                                <li>Enrollment Date</li>
+                            </ul>
+
+                            <div class="alert alert-warning small mb-0">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <strong>Note:</strong> After adding the student, you can add their academic features, performance data, and generate predictions.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Quick Tips</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="small mb-0">
+                                <li class="mb-2">Use a consistent ID format (e.g., STU001, STU002)</li>
+                                <li class="mb-2">Ensure email addresses are valid</li>
+                                <li class="mb-2">Double-check age and class section</li>
+                                <li class="mb-2">Complete enrollment date defaults to today</li>
+                                <li>You can edit student information later</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script id="scripts" th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default enrollment date to today
+            const today = new Date().toISOString().split('T')[0];
+            const enrollmentDateField = document.getElementById('enrollmentDate');
+            if (enrollmentDateField && !enrollmentDateField.value) {
+                enrollmentDateField.value = today;
+            }
+
+            // Form validation
+            const form = document.getElementById('studentForm');
+            form.addEventListener('submit', function(e) {
+                if (!form.checkValidity()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            });
+
+            // Auto-generate email suggestion
+            const nameInput = document.getElementById('name');
+            const emailInput = document.getElementById('email');
+            const studentIdInput = document.getElementById('studentId');
+
+            nameInput.addEventListener('blur', function() {
+                if (!emailInput.value && nameInput.value) {
+                    const nameParts = nameInput.value.toLowerCase().split(' ');
+                    if (nameParts.length >= 2) {
+                        const suggestedEmail = nameParts[0] + '.' + nameParts[nameParts.length - 1] + '@school.edu';
+                        emailInput.placeholder = 'Suggested: ' + suggestedEmail;
+                    }
+                }
+            });
+
+            // Real-time validation feedback
+            const inputs = form.querySelectorAll('input[required], select[required]');
+            inputs.forEach(input => {
+                input.addEventListener('blur', function() {
+                    if (this.value) {
+                        this.classList.add('is-valid');
+                        this.classList.remove('is-invalid');
+                    } else {
+                        this.classList.add('is-invalid');
+                        this.classList.remove('is-valid');
+                    }
+                });
+            });
+        });
+    </script>
+</th:block>
+</body>
+</html>

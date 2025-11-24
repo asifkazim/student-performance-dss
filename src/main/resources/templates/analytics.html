@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Analytics Dashboard</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: layout(
+    ~{::title},
+    ~{::#content},
+    ~{::#scripts}
+)}">
+    <div id="content">
+        <div class="container-fluid mt-4">
+            <!-- Page Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-1"><i class="fas fa-chart-bar me-2"></i>Analytics Dashboard</h1>
+                    <p class="text-muted mb-0">Comprehensive analytics and insights into student performance</p>
+                </div>
+                <div class="btn-group no-print">
+                    <button class="btn btn-outline-secondary" onclick="window.print()">
+                        <i class="fas fa-print me-1"></i> Print
+                    </button>
+                    <button class="btn btn-outline-secondary" onclick="exportData()">
+                        <i class="fas fa-download me-1"></i> Export
+                    </button>
+                </div>
+            </div>
+
+            <!-- Key Metrics -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card bg-primary text-white h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h3 class="mb-2" th:text="${totalStudents != null ? totalStudents : 0}">0</h3>
+                                    <p class="mb-0">Total Students</p>
+                                </div>
+                                <i class="fas fa-users fa-3x opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card bg-success text-white h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h3 class="mb-2" th:text="${averageOverallScore != null ? #numbers.formatDecimal(averageOverallScore, 1, 1) + '%' : 'N/A'}">0%</h3>
+                                    <p class="mb-0">Average Score</p>
+                                </div>
+                                <i class="fas fa-chart-line fa-3x opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card bg-info text-white h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h3 class="mb-2" th:text="${averageStudyTime != null ? #numbers.formatDecimal(averageStudyTime, 1, 1) + ' hrs' : 'N/A'}">0 hrs</h3>
+                                    <p class="mb-0">Avg Study Time</p>
+                                </div>
+                                <i class="fas fa-clock fa-3x opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card bg-warning text-white h-100">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h3 class="mb-2" th:text="${overdueAssessments != null ? overdueAssessments : 0}">0</h3>
+                                    <p class="mb-0">Overdue</p>
+                                </div>
+                                <i class="fas fa-exclamation-triangle fa-3x opacity-75"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Analytics Content -->
+            <div class="row">
+                <!-- Charts Column -->
+                <div class="col-lg-8">
+                    <!-- Subject Performance Comparison -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Subject Performance Comparison</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="subjectComparisonChart" height="80"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Performance Distribution -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Performance Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="performanceDistributionChart" height="80"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Subject Performance Table -->
+                    <div class="card" th:if="${subjectAverages != null and !subjectAverages.isEmpty()}">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-table me-2"></i>Subject Performance Details</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                    <tr>
+                                        <th>Subject</th>
+                                        <th>Average Score</th>
+                                        <th>Performance</th>
+                                        <th>Trend</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    <tr th:each="entry : ${subjectAverages}">
+                                        <td><strong th:text="${entry.key}">Mathematics</strong></td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <span class="me-2" th:text="${#numbers.formatDecimal(entry.value, 1, 1)} + '%'">85.5%</span>
+                                                <div class="progress" style="width: 100px; height: 8px;">
+                                                    <div class="progress-bar"
+                                                         th:classappend="${entry.value >= 80 ? 'bg-success' : (entry.value >= 70 ? 'bg-warning' : 'bg-danger')}"
+                                                         th:style="'width: ' + ${entry.value} + '%'"></div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span th:if="${entry.value >= 80}" class="badge bg-success">Excellent</span>
+                                            <span th:if="${entry.value >= 70 and entry.value < 80}" class="badge bg-warning">Good</span>
+                                            <span th:if="${entry.value < 70}" class="badge bg-danger">Needs Improvement</span>
+                                        </td>
+                                        <td>
+                                            <i th:if="${entry.value >= 80}" class="fas fa-arrow-up text-success"></i>
+                                            <i th:if="${entry.value >= 70 and entry.value < 80}" class="fas fa-minus text-warning"></i>
+                                            <i th:if="${entry.value < 70}" class="fas fa-arrow-down text-danger"></i>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Insights Column -->
+                <div class="col-lg-4">
+                    <!-- Performance Insights -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Key Insights</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3 p-2 border-start border-success border-4 bg-light">
+                                <div class="d-flex align-items-start">
+                                    <i class="fas fa-check-circle text-success me-2 mt-1"></i>
+                                    <div>
+                                        <h6 class="mb-1">Strong Performance</h6>
+                                        <p class="small mb-0 text-muted" th:if="${averageOverallScore >= 80}">
+                                            Overall performance is excellent across subjects.
+                                        </p>
+                                        <p class="small mb-0 text-muted" th:if="${averageOverallScore < 80}">
+                                            Focus on improving overall average to reach excellence.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3 p-2 border-start border-info border-4 bg-light">
+                                <div class="d-flex align-items-start">
+                                    <i class="fas fa-chart-line text-info me-2 mt-1"></i>
+                                    <div>
+                                        <h6 class="mb-1">Study Habits</h6>
+                                        <p class="small mb-0 text-muted" th:if="${averageStudyTime >= 15}">
+                                            Students maintain good study time weekly.
+                                        </p>
+                                        <p class="small mb-0 text-muted" th:if="${averageStudyTime < 15}">
+                                            Encourage more study time for better results.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3 p-2 border-start border-warning border-4 bg-light">
+                                <div class="d-flex align-items-start">
+                                    <i class="fas fa-users text-warning me-2 mt-1"></i>
+                                    <div>
+                                        <h6 class="mb-1">Parent Support</h6>
+                                        <p class="small mb-0 text-muted">
+                                            <span th:text="${studentsWithParentSupport}">0</span> students have active parent support.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-list me-2"></i>Quick Stats</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3 pb-3 border-bottom">
+                                <small class="text-muted d-block">Total Students</small>
+                                <h4 class="mb-0" th:text="${totalStudents != null ? totalStudents : 0}">0</h4>
+                            </div>
+                            <div class="mb-3 pb-3 border-bottom">
+                                <small class="text-muted d-block">Average Performance</small>
+                                <h4 class="mb-0" th:text="${averageOverallScore != null ? #numbers.formatDecimal(averageOverallScore, 1, 1) + '%' : 'N/A'}">85.5%</h4>
+                            </div>
+                            <div class="mb-3 pb-3 border-bottom">
+                                <small class="text-muted d-block">Subjects Tracked</small>
+                                <h4 class="mb-0" th:text="${subjectAverages != null ? #maps.size(subjectAverages) : 0}">5</h4>
+                            </div>
+                            <div>
+                                <small class="text-muted d-block">Parent Support Rate</small>
+                                <h4 class="mb-0">
+                                    <span th:if="${totalStudents != null and totalStudents > 0}"
+                                          th:text="${#numbers.formatDecimal((studentsWithParentSupport * 100.0) / totalStudents, 1, 0)} + '%'">75%</span>
+                                    <span th:if="${totalStudents == null or totalStudents == 0}">N/A</span>
+                                </h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script id="scripts" th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function() {
+            const subjectAverages = /*[[${subjectAverages}]]*/ {};
+            
+            // Subject Comparison Chart
+            if (subjectAverages && Object.keys(subjectAverages).length > 0) {
+                const labels = Object.keys(subjectAverages);
+                const data = Object.values(subjectAverages);
+                
+                const comparisonCtx = document.getElementById('subjectComparisonChart');
+                if (comparisonCtx) {
+                    new Chart(comparisonCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: 'Average Score (%)',
+                                data: data,
+                                backgroundColor: '#3498db',
+                                borderColor: '#2980b9',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 100,
+                                    title: { display: true, text: 'Score (%)' }
+                                }
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            return context.parsed.y.toFixed(1) + '%';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // Performance Distribution Chart
+                const distributionCtx = document.getElementById('performanceDistributionChart');
+                if (distributionCtx) {
+                    // Calculate distribution
+                    const excellent = data.filter(v => v >= 90).length;
+                    const veryGood = data.filter(v => v >= 80 && v < 90).length;
+                    const good = data.filter(v => v >= 70 && v < 80).length;
+                    const needsWork = data.filter(v => v < 70).length;
+
+                    new Chart(distributionCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Excellent (90-100%)', 'Very Good (80-89%)', 'Good (70-79%)', 'Needs Improvement (<70%)'],
+                            datasets: [{
+                                data: [excellent, veryGood, good, needsWork],
+                                backgroundColor: ['#27ae60', '#3498db', '#f39c12', '#e74c3c'],
+                                borderWidth: 2,
+                                borderColor: '#fff'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        padding: 15,
+                                        usePointStyle: true
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        });
+
+        function exportData() {
+            alert('Export functionality will be implemented soon!');
+        }
+    </script>
+</th:block>
+</body>
+</html>

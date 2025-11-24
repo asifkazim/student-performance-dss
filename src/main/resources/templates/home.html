@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::content}, ~{::scripts})}">
+<head>
+    <title>Dashboard - Student Performance DSS</title>
+</head>
+<body>
+<div th:fragment="content">
+    <!-- Hero Section -->
+    <div class="hero-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-8">
+                    <h1 class="display-4 fw-bold mb-3">Student Performance Prediction System</h1>
+                    <p class="lead mb-4">AI-powered Decision Support System for predicting and improving student academic performance using comprehensive analytics and machine learning.</p>
+                    <div class="d-flex flex-wrap gap-3">
+                        <a th:href="@{/students}" class="btn btn-light btn-lg">
+                            <i class="fas fa-users me-2"></i>Manage Students
+                        </a>
+                        <a th:href="@{/analytics}" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-chart-bar me-2"></i>View Analytics
+                        </a>
+                        <a th:href="@{/ml/status}" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-brain me-2"></i>ML Service
+                        </a>
+                    </div>
+                </div>
+                <div class="col-lg-4 text-center mt-4 mt-lg-0">
+                    <i class="fas fa-graduation-cap" style="font-size: 8rem; opacity: 0.8;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="container mt-4">
+        <div class="row mb-4">
+            <div class="col-md-3 mb-3">
+                <div class="card stat-card bg-primary text-white h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h3 class="card-title mb-2" th:text="${totalStudents != null ? totalStudents : 0}">0</h3>
+                                <p class="card-text mb-0">Total Students</p>
+                            </div>
+                            <i class="fas fa-users fa-3x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stat-card bg-success text-white h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h3 class="card-title mb-2" th:text="${averageOverallScore != null ? #numbers.formatDecimal(averageOverallScore, 1, 1) + '%' : 'N/A'}">0%</h3>
+                                <p class="card-text mb-0">Average Score</p>
+                            </div>
+                            <i class="fas fa-chart-line fa-3x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stat-card bg-info text-white h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h3 class="card-title mb-2" th:text="${averageStudyTime != null ? #numbers.formatDecimal(averageStudyTime, 1, 1) + ' hrs' : 'N/A'}">0 hrs</h3>
+                                <p class="card-text mb-0">Avg Study Time</p>
+                            </div>
+                            <i class="fas fa-clock fa-3x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card stat-card bg-warning text-white h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h3 class="card-title mb-2" th:text="${studentsWithParentSupport != null ? studentsWithParentSupport : 0}">0</h3>
+                                <p class="card-text mb-0">Parent Support</p>
+                            </div>
+                            <i class="fas fa-hands-helping fa-3x opacity-75"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center g-3">
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <a th:href="@{/students/add}" class="btn btn-outline-primary w-100 h-100 py-4">
+                                    <i class="fas fa-user-plus fa-2x mb-2 d-block"></i>
+                                    <span>Add Student</span>
+                                </a>
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <a th:href="@{/students}" class="btn btn-outline-success w-100 h-100 py-4">
+                                    <i class="fas fa-list fa-2x mb-2 d-block"></i>
+                                    <span>View All</span>
+                                </a>
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <a th:href="@{/analytics}" class="btn btn-outline-info w-100 h-100 py-4">
+                                    <i class="fas fa-chart-pie fa-2x mb-2 d-block"></i>
+                                    <span>Analytics</span>
+                                </a>
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <a th:href="@{/ml/status}" class="btn btn-outline-warning w-100 h-100 py-4">
+                                    <i class="fas fa-cogs fa-2x mb-2 d-block"></i>
+                                    <span>ML Service</span>
+                                </a>
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <a th:href="@{/students/class/A}" class="btn btn-outline-secondary w-100 h-100 py-4">
+                                    <i class="fas fa-chalkboard-teacher fa-2x mb-2 d-block"></i>
+                                    <span>Class A</span>
+                                </a>
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <a th:href="@{/students/class/B}" class="btn btn-outline-secondary w-100 h-100 py-4">
+                                    <i class="fas fa-chalkboard-teacher fa-2x mb-2 d-block"></i>
+                                    <span>Class B</span>
+                                </a>
+                            </div>
+                            <div class="col-lg-2 col-md-3 col-6">
+                                <a th:href="@{/students/class/C}" class="btn btn-outline-secondary w-100 h-100 py-4">
+                                    <i class="fas fa-chalkboard-teacher fa-2x mb-2 d-block"></i>
+                                    <span>Class C</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subject Performance Overview -->
+        <div class="row" th:if="${subjectAverages != null and !subjectAverages.isEmpty()}">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0"><i class="fas fa-book me-2"></i>Subject Performance Overview</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                <tr>
+                                    <th>Subject</th>
+                                    <th>Average Score</th>
+                                    <th>Performance Level</th>
+                                    <th>Trend</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="entry : ${subjectAverages}">
+                                    <td>
+                                        <strong th:text="${entry.key}">Mathematics</strong>
+                                    </td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <span class="me-2" th:text="${#numbers.formatDecimal(entry.value, 1, 1)} + '%'">85.5%</span>
+                                            <div class="progress" style="width: 100px; height: 8px;">
+                                                <div class="progress-bar"
+                                                     th:classappend="${entry.value >= 80 ? 'bg-success' : (entry.value >= 70 ? 'bg-warning' : 'bg-danger')}"
+                                                     th:style="'width: ' + ${entry.value} + '%'"
+                                                     role="progressbar"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span th:if="${entry.value >= 80}" class="badge bg-success">Excellent</span>
+                                        <span th:if="${entry.value >= 70 and entry.value < 80}" class="badge bg-warning">Good</span>
+                                        <span th:if="${entry.value < 70}" class="badge bg-danger">Needs Improvement</span>
+                                    </td>
+                                    <td>
+                                        <i th:if="${entry.value >= 80}" class="fas fa-arrow-up text-success"></i>
+                                        <i th:if="${entry.value >= 70 and entry.value < 80}" class="fas fa-minus text-warning"></i>
+                                        <i th:if="${entry.value < 70}" class="fas fa-arrow-down text-danger"></i>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <div class="row mt-4 mb-4">
+            <div class="col-12">
+                <h2 class="text-center mb-4">System Features</h2>
+            </div>
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-brain feature-icon text-primary"></i>
+                        <h4 class="card-title">AI-Powered Predictions</h4>
+                        <p class="card-text">Advanced machine learning algorithms predict student performance based on comprehensive academic and behavioral data.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-chart-bar feature-icon text-success"></i>
+                        <h4 class="card-title">Comprehensive Analytics</h4>
+                        <p class="card-text">Detailed analytics and insights into student performance patterns across subjects and assessment types.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-lightbulb feature-icon text-warning"></i>
+                        <h4 class="card-title">Smart Recommendations</h4>
+                        <p class="card-text">Personalized improvement recommendations based on individual student performance and risk assessment.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-clipboard-check feature-icon text-info"></i>
+                        <h4 class="card-title">Assessment Tracking</h4>
+                        <p class="card-text">Comprehensive tracking of exams, homework, quizzes, projects, and labs with configurable weightages.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-exclamation-triangle feature-icon text-danger"></i>
+                        <h4 class="card-title">Risk Assessment</h4>
+                        <p class="card-text">Early identification of at-risk students with proactive intervention recommendations.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <i class="fas fa-database feature-icon text-secondary"></i>
+                        <h4 class="card-title">Data Management</h4>
+                        <p class="card-text">Centralized management of student data, academic records, and performance metrics.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<th:block th:fragment="scripts">
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Dashboard loaded successfully');
+            
+            // Animate stat cards on load
+            const statCards = document.querySelectorAll('.stat-card');
+            statCards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.style.opacity = '0';
+                    card.style.transform = 'translateY(20px)';
+                    card.style.transition = 'all 0.5s ease';
+                    setTimeout(() => {
+                        card.style.opacity = '1';
+                        card.style.transform = 'translateY(0)';
+                    }, 10);
+                }, index * 100);
+            });
+        });
+    </script>
+</th:block>
+</body>
+</html>

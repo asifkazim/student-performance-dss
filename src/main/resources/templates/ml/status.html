@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>ML Service Status - Student Performance DSS</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: layout(~{::title}, ~{::#content}, ~{::#scripts})}">
+<div id="content">
+    <div class="container-fluid mt-4">
+        <!-- Page Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h1 class="h3 mb-1"><i class="fas fa-brain me-2"></i>Machine Learning Service</h1>
+                <p class="text-muted mb-0">Monitor and manage AI prediction models</p>
+            </div>
+            <div class="d-flex gap-2 no-print">
+                <form th:action="@{/ml/train}" method="post" class="d-flex gap-2">
+                    <select name="subject" class="form-select" style="width: 200px;">
+                        <option value="">All Subjects</option>
+                        <option th:each="subj : ${subjects}" 
+                                th:value="${subj.subjectCode}" 
+                                th:text="${subj.subjectCode + ' - ' + subj.subjectName}"
+                                th:selected="${subj.subjectCode == subject}">
+                            MATH - Mathematics
+                        </option>
+                    </select>
+                    <button type="submit" class="btn btn-primary" onclick="return confirm('Training may take 30-60 seconds. Continue?');">
+                        <i class="fas fa-sync-alt me-1"></i> Train Models
+                    </button>
+                </form>
+                <a th:href="@{/ml/features/importance}" class="btn btn-outline-info">
+                    <i class="fas fa-chart-bar me-1"></i> Feature Importance
+                </a>
+            </div>
+        </div>
+
+        <!-- Service Status Card -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card"
+                     th:classappend="${status != null and status.success} ? 'border-success' : 'border-danger'">
+                    <div class="card-header"
+                         th:classappend="${status != null and status.success} ? 'bg-success text-white' : 'bg-danger text-white'">
+                        <h5 class="mb-0">
+                            <i class="fas fa-server me-2"></i>
+                            Service Status
+                            <span th:if="${status != null and status.success}" class="badge bg-light text-success ms-2">
+                                <i class="fas fa-check-circle me-1"></i>OPERATIONAL
+                            </span>
+                            <span th:if="${status == null or !status.success}" class="badge bg-light text-danger ms-2">
+                                <i class="fas fa-times-circle me-1"></i>OFFLINE
+                            </span>
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${status != null and status.success}">
+                            <div class="alert alert-success mb-3">
+                                <i class="fas fa-check-circle me-2"></i>
+                                <strong>ML Service is Online</strong>
+                                <p class="mb-0 mt-2" th:text="${status.message}">Service is operational</p>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <strong><i class="fas fa-robot me-2 text-primary"></i>Model Type:</strong>
+                                        <span class="badge bg-info" th:text="${status.modelType != null ? status.modelType : 'XGBoost'}">XGBoost</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong><i class="fas fa-chart-line me-2 text-primary"></i>Model Accuracy:</strong>
+                                        <span th:if="${status.modelAccuracy != null and status.modelAccuracy > 0}" 
+                                              th:text="${#numbers.formatPercent(status.modelAccuracy, 1, 2)}" 
+                                              class="badge bg-success">89%</span>
+                                        <span th:unless="${status.modelAccuracy != null and status.modelAccuracy > 0}" class="badge bg-warning">Not Trained Yet</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <strong><i class="fas fa-check-circle me-2 text-success"></i>Status:</strong>
+                                        <span class="badge bg-success">Ready</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong><i class="fas fa-server me-2 text-primary"></i>Service:</strong>
+                                        <span class="badge bg-info">Embedded Java ML Service</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Feature Importance Preview -->
+                            <div th:if="${status.featureImportance != null and !status.featureImportance.isEmpty()}" class="mt-4">
+                                <h6 class="mb-3"><i class="fas fa-chart-bar me-2"></i>Top Feature Importance</h6>
+                                <div class="row g-2">
+                                    <div th:each="entry, iterStat : ${status.featureImportance}" class="col-md-4 col-6" th:if="${iterStat.index < 6}">
+                                        <div class="card border-primary">
+                                            <div class="card-body py-2">
+                                                <small class="text-muted" th:text="${#strings.replace(#strings.capitalize(entry.key), '_', ' ')}">Feature</small>
+                                                <div class="progress mt-1" style="height: 10px;">
+                                                    <div class="progress-bar bg-primary"
+                                                         th:style="'width: ' + ${entry.value * 100} + '%'"
+                                                         role="progressbar">
+                                                    </div>
+                                                </div>
+                                                <small class="text-primary" th:text="${#numbers.formatDecimal(entry.value * 100, 1, 1)} + '%'">15%</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="text-center mt-3">
+                                    <a th:href="@{/ml/features/importance}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-expand me-1"></i> View All Features
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        <div th:unless="${status != null and status.success}" class="text-center py-4">
+                            <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+                            <h4 class="text-danger">ML Service is Offline</h4>
+                            <p class="text-muted">The embedded Java ML service is not responding. Please check the application logs.</p>
+                            <div class="alert alert-info mt-3">
+                                <strong>Note:</strong> The ML service is embedded in the Spring Boot application. 
+                                If you see this error, check that the application started successfully.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Train Models Message (if service is online but models not trained) -->
+        <div th:if="${status != null and status.success and (status.modelAccuracy == null or status.modelAccuracy == 0)}" class="row">
+            <div class="col-12">
+                <div class="card border-warning">
+                    <div class="card-header bg-warning">
+                        <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Models Not Trained</h5>
+                    </div>
+                    <div class="card-body text-center py-5">
+                        <i class="fas fa-robot fa-5x text-muted mb-4 opacity-50"></i>
+                        <h3 class="mb-3">Machine Learning Models Not Ready</h3>
+                        <p class="text-muted mb-4">The prediction models need to be trained before generating predictions.</p>
+                        <form th:action="@{/ml/train}" method="post" class="d-inline-flex gap-2 align-items-center">
+                            <select name="subject" class="form-select" style="width: 250px;">
+                                <option value="">All Subjects</option>
+                                <option th:each="subj : ${subjects}" 
+                                        th:value="${subj.subjectCode}" 
+                                        th:text="${subj.subjectCode + ' - ' + subj.subjectName}">
+                                    MATH - Mathematics
+                                </option>
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-lg" onclick="return confirm('Training may take 30-60 seconds. Continue?');">
+                                <i class="fas fa-sync-alt me-2"></i> Train Models Now
+                            </button>
+                        </form>
+                        <p class="small text-muted mt-3"><i class="fas fa-info-circle me-1"></i>Training may take 30-60 seconds. Select a subject or train on all subjects.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script id="scripts">
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('ML Service Status page loaded');
+        
+        // Auto-refresh status every 30 seconds
+        setTimeout(function() {
+            console.log('Auto-refreshing ML service status...');
+            window.location.reload();
+        }, 30000);
+    });
+</script>
+</th:block>
+</body>
+</html>
+

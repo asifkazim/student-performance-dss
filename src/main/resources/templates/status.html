@@ -1,0 +1,284 @@
+<!--<!DOCTYPE html>-->
+<!--<html xmlns:th="http://www.thymeleaf.org">-->
+<!--<head>-->
+<!--    <title>ML Service Status</title>-->
+<!--</head>-->
+<!--<body>-->
+<!--<th:block th:replace="~{layout :: layout(-->
+<!--    ~{::title},-->
+<!--    ~{::#content},-->
+<!--    ~{::#scripts}-->
+<!--)}">-->
+<!--    <div id="content">-->
+<!--        <div class="container-fluid mt-4">-->
+<!--            &lt;!&ndash; Page Header &ndash;&gt;-->
+<!--            <div class="d-flex justify-content-between align-items-center mb-4">-->
+<!--                <div>-->
+<!--                    <h1 class="h3 mb-1"><i class="fas fa-brain me-2"></i>Machine Learning Service</h1>-->
+<!--                    <p class="text-muted mb-0">Monitor and manage AI prediction models</p>-->
+<!--                </div>-->
+<!--                <div class="btn-group no-print">-->
+<!--                    <form th:action="@{/ml/train}" method="post" class="d-inline">-->
+<!--                        <input type="hidden" name="subject" th:value="${subject}">-->
+<!--                        <button type="submit" class="btn btn-primary" onclick="return confirm('Training may take several minutes. Continue?');">-->
+<!--                            <i class="fas fa-sync-alt me-1"></i> Train Models-->
+<!--                        </button>-->
+<!--                    </form>-->
+<!--                    <a th:href="@{/ml/features/importance}" class="btn btn-outline-info">-->
+<!--                        <i class="fas fa-chart-bar me-1"></i> Feature Importance-->
+<!--                    </a>-->
+<!--                </div>-->
+<!--            </div>-->
+
+<!--            &lt;!&ndash; Service Status Card &ndash;&gt;-->
+<!--            <div class="row mb-4">-->
+<!--                <div class="col-12">-->
+<!--                    <div class="card"-->
+<!--                         th:classappend="${status != null and status.success} ? 'border-success' : 'border-danger'">-->
+<!--                        <div class="card-header"-->
+<!--                             th:classappend="${status != null and status.success} ? 'bg-success text-white' : 'bg-danger text-white'">-->
+<!--                            <h5 class="mb-0">-->
+<!--                                <i class="fas fa-server me-2"></i>-->
+<!--                                Service Status-->
+<!--                                <span th:if="${status != null and status.success}" class="badge bg-light text-success ms-2">-->
+<!--                                    <i class="fas fa-check-circle me-1"></i>OPERATIONAL-->
+<!--                                </span>-->
+<!--                                <span th:if="${status == null or !status.success}" class="badge bg-light text-danger ms-2">-->
+<!--                                    <i class="fas fa-times-circle me-1"></i>OFFLINE-->
+<!--                                </span>-->
+<!--                            </h5>-->
+<!--                        </div>-->
+<!--                        <div class="card-body">-->
+<!--                            <div class="row">-->
+<!--                                <div class="col-md-6">-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <strong><i class="fas fa-info-circle me-2 text-primary"></i>Service Name:</strong>-->
+<!--                                        <span th:text="${status != null and status.service != null ? status.service : 'Unknown'}">ML Service</span>-->
+<!--                                    </div>-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <strong><i class="fas fa-signal me-2 text-primary"></i>Status:</strong>-->
+<!--                                        <span th:if="${status != null and status.success}" class="badge bg-success">Running</span>-->
+<!--                                        <span th:if="${status == null or !status.success}" class="badge bg-danger">Stopped</span>-->
+<!--                                    </div>-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <strong><i class="fas fa-robot me-2 text-primary"></i>Models Trained:</strong>-->
+<!--                                        <span th:if="${status != null and status.isTrained}" class="badge bg-success">Yes</span>-->
+<!--                                        <span th:if="${status == null or !status.isTrained}" class="badge bg-warning text-dark">No</span>-->
+<!--                                    </div>-->
+<!--                                </div>-->
+<!--                                <div class="col-md-6">-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <strong><i class="fas fa-clock me-2 text-primary"></i>Last Check:</strong>-->
+<!--                                        <span th:text="${status != null and status.timestamp != null ? status.timestamp : 'N/A'}">N/A</span>-->
+<!--                                    </div>-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <strong><i class="fas fa-book me-2 text-primary"></i>Subject Filter:</strong>-->
+<!--                                        <span th:if="${subject != null}" th:text="${subject}" class="badge bg-info"></span>-->
+<!--                                        <span th:if="${subject == null}" class="badge bg-secondary">All Subjects</span>-->
+<!--                                    </div>-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <strong><i class="fas fa-comment me-2 text-primary"></i>Message:</strong>-->
+<!--                                        <span th:text="${status != null and status.message != null ? status.message : 'No message'}">N/A</span>-->
+<!--                                    </div>-->
+<!--                                </div>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                </div>-->
+<!--            </div>-->
+
+<!--            &lt;!&ndash; Model Information (if trained) &ndash;&gt;-->
+<!--            <div th:if="${status != null and status.isTrained and status.trainingMetrics != null}">-->
+<!--                <div class="row mb-4">-->
+<!--                    &lt;!&ndash; Regression Model Card &ndash;&gt;-->
+<!--                    <div class="col-md-6 mb-4">-->
+<!--                        <div class="card h-100">-->
+<!--                            <div class="card-header bg-primary text-white">-->
+<!--                                <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Regression Model</h5>-->
+<!--                            </div>-->
+<!--                            <div class="card-body">-->
+<!--                                <div th:if="${status.trainingMetrics.regression != null}">-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <div class="d-flex justify-content-between align-items-center mb-1">-->
+<!--                                            <span class="fw-bold">R² Score</span>-->
+<!--                                            <span class="badge bg-primary" th:text="${#numbers.formatDecimal(status.trainingMetrics.regression.r2_score, 3, 3)}">0.875</span>-->
+<!--                                        </div>-->
+<!--                                        <div class="progress" style="height: 8px;">-->
+<!--                                            <div class="progress-bar bg-primary"-->
+<!--                                                 th:style="'width: ' + ${status.trainingMetrics.regression.r2_score * 100} + '%'"></div>-->
+<!--                                        </div>-->
+<!--                                    </div>-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <strong>RMSE:</strong>-->
+<!--                                        <span th:text="${#numbers.formatDecimal(status.trainingMetrics.regression.rmse, 2, 2)}">8.45</span>-->
+<!--                                    </div>-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <strong>MAE:</strong>-->
+<!--                                        <span th:text="${#numbers.formatDecimal(status.trainingMetrics.regression.mae, 2, 2)}">6.23</span>-->
+<!--                                    </div>-->
+<!--                                    <div>-->
+<!--                                        <strong>Cross-Validation:</strong>-->
+<!--                                        <span th:text="${#numbers.formatDecimal(status.trainingMetrics.regression.cross_val_score, 3, 3)}">0.862</span>-->
+<!--                                    </div>-->
+<!--                                </div>-->
+<!--                                <div th:if="${status.trainingMetrics.regression == null}" class="text-center text-muted py-4">-->
+<!--                                    <i class="fas fa-chart-line fa-3x mb-2 opacity-50"></i>-->
+<!--                                    <p class="mb-0 small">No metrics available</p>-->
+<!--                                </div>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                    </div>-->
+
+<!--                    &lt;!&ndash; Classification Model Card &ndash;&gt;-->
+<!--                    <div class="col-md-6 mb-4">-->
+<!--                        <div class="card h-100">-->
+<!--                            <div class="card-header bg-success text-white">-->
+<!--                                <h5 class="mb-0"><i class="fas fa-project-diagram me-2"></i>Classification Model</h5>-->
+<!--                            </div>-->
+<!--                            <div class="card-body">-->
+<!--                                <div th:if="${status.trainingMetrics.classification != null}">-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <div class="d-flex justify-content-between align-items-center mb-1">-->
+<!--                                            <span class="fw-bold">Accuracy</span>-->
+<!--                                            <span class="badge bg-success" th:text="${#numbers.formatDecimal(status.trainingMetrics.classification.accuracy, 3, 3)}">0.912</span>-->
+<!--                                        </div>-->
+<!--                                        <div class="progress" style="height: 8px;">-->
+<!--                                            <div class="progress-bar bg-success"-->
+<!--                                                 th:style="'width: ' + ${status.trainingMetrics.classification.accuracy * 100} + '%'"></div>-->
+<!--                                        </div>-->
+<!--                                    </div>-->
+<!--                                    <div class="mb-3">-->
+<!--                                        <strong>Cross-Validation:</strong>-->
+<!--                                        <span th:text="${#numbers.formatDecimal(status.trainingMetrics.classification.cross_val_score, 3, 3)}">0.895</span>-->
+<!--                                    </div>-->
+<!--                                    <div th:if="${status.trainingMetrics.classification.classification_report != null and status.trainingMetrics.classification.classification_report.weighted_avg != null}">-->
+<!--                                        <div class="mb-2">-->
+<!--                                            <strong>Precision:</strong>-->
+<!--                                            <span th:text="${#numbers.formatDecimal(status.trainingMetrics.classification.classification_report.weighted_avg.precision, 3, 3)}">0.908</span>-->
+<!--                                        </div>-->
+<!--                                        <div>-->
+<!--                                            <strong>Recall:</strong>-->
+<!--                                            <span th:text="${#numbers.formatDecimal(status.trainingMetrics.classification.classification_report.weighted_avg.recall, 3, 3)}">0.912</span>-->
+<!--                                        </div>-->
+<!--                                    </div>-->
+<!--                                </div>-->
+<!--                                <div th:if="${status.trainingMetrics.classification == null}" class="text-center text-muted py-4">-->
+<!--                                    <i class="fas fa-project-diagram fa-3x mb-2 opacity-50"></i>-->
+<!--                                    <p class="mb-0 small">No metrics available</p>-->
+<!--                                </div>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                </div>-->
+
+<!--                &lt;!&ndash; Training Information &ndash;&gt;-->
+<!--                <div class="row mb-4">-->
+<!--                    <div class="col-12">-->
+<!--                        <div class="card">-->
+<!--                            <div class="card-header bg-info text-white">-->
+<!--                                <h5 class="mb-0"><i class="fas fa-database me-2"></i>Training Information</h5>-->
+<!--                            </div>-->
+<!--                            <div class="card-body">-->
+<!--                                <div class="row text-center">-->
+<!--                                    <div class="col-md-4 mb-3">-->
+<!--                                        <div class="p-3">-->
+<!--                                            <i class="fas fa-graduation-cap fa-3x text-primary mb-3"></i>-->
+<!--                                            <h3 th:text="${status.trainingMetrics.training_samples}">800</h3>-->
+<!--                                            <p class="text-muted mb-0">Training Samples</p>-->
+<!--                                        </div>-->
+<!--                                    </div>-->
+<!--                                    <div class="col-md-4 mb-3">-->
+<!--                                        <div class="p-3">-->
+<!--                                            <i class="fas fa-vial fa-3x text-success mb-3"></i>-->
+<!--                                            <h3 th:text="${status.trainingMetrics.testing_samples}">200</h3>-->
+<!--                                            <p class="text-muted mb-0">Testing Samples</p>-->
+<!--                                        </div>-->
+<!--                                    </div>-->
+<!--                                    <div class="col-md-4 mb-3">-->
+<!--                                        <div class="p-3">-->
+<!--                                            <i class="fas fa-robot fa-3x text-warning mb-3"></i>-->
+<!--                                            <h4 th:text="${status.modelType != null ? status.modelType : 'Random Forest'}">Random Forest</h4>-->
+<!--                                            <p class="text-muted mb-0">Model Type</p>-->
+<!--                                        </div>-->
+<!--                                    </div>-->
+<!--                                </div>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                </div>-->
+
+<!--                &lt;!&ndash; Feature Importance Preview &ndash;&gt;-->
+<!--                <div class="row" th:if="${status.trainingMetrics.featureImportance != null and !status.trainingMetrics.featureImportance.isEmpty()}">-->
+<!--                    <div class="col-12">-->
+<!--                        <div class="card">-->
+<!--                            <div class="card-header bg-warning text-dark">-->
+<!--                                <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Top Feature Importance</h5>-->
+<!--                            </div>-->
+<!--                            <div class="card-body">-->
+<!--                                <div class="row g-3">-->
+<!--                                    <div th:each="entry, iterStat : ${status.trainingMetrics.featureImportance}" class="col-md-6 col-lg-4" th:if="${iterStat.index < 6}">-->
+<!--                                        <div class="card border-warning h-100">-->
+<!--                                            <div class="card-body">-->
+<!--                                                <h6 class="card-title" th:text="${#strings.replace(#strings.capitalize(entry.key), '_', ' ')}">Feature Name</h6>-->
+<!--                                                <div class="progress mb-2" style="height: 20px;">-->
+<!--                                                    <div class="progress-bar bg-warning"-->
+<!--                                                         th:style="'width: ' + ${entry.value * 100} + '%'"-->
+<!--                                                         role="progressbar">-->
+<!--                                                        <span th:text="${#numbers.formatDecimal(entry.value * 100, 1, 1)} + '%'">15.5%</span>-->
+<!--                                                    </div>-->
+<!--                                                </div>-->
+<!--                                                <small class="text-muted">Impact: <span th:text="${#numbers.formatDecimal(entry.value * 100, 1, 1)} + '%'">15.5%</span></small>-->
+<!--                                            </div>-->
+<!--                                        </div>-->
+<!--                                    </div>-->
+<!--                                </div>-->
+<!--                                <div class="text-center mt-4">-->
+<!--                                    <a th:href="@{/ml/features/importance}" class="btn btn-warning">-->
+<!--                                        <i class="fas fa-expand me-1"></i> View All Features-->
+<!--                                    </a>-->
+<!--                                </div>-->
+<!--                            </div>-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                </div>-->
+<!--            </div>-->
+
+<!--            &lt;!&ndash; No Models Trained Message &ndash;&gt;-->
+<!--            <div th:if="${status == null or !status.isTrained}" class="row">-->
+<!--                <div class="col-12">-->
+<!--                    <div class="card border-warning">-->
+<!--                        <div class="card-header bg-warning text-dark">-->
+<!--                            <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Models Not Trained</h5>-->
+<!--                        </div>-->
+<!--                        <div class="card-body text-center py-5">-->
+<!--                            <i class="fas fa-robot fa-5x text-muted mb-4 opacity-50"></i>-->
+<!--                            <h3 class="mb-3">Machine Learning Models Not Ready</h3>-->
+<!--                            <p class="text-muted mb-4">The prediction models need to be trained before generating predictions.</p>-->
+<!--                            <form th:action="@{/ml/train}" method="post" class="d-inline">-->
+<!--                                <input type="hidden" name="subject" th:value="${subject}">-->
+<!--                                <button type="submit" class="btn btn-primary btn-lg" onclick="return confirm('Training may take several minutes. Continue?');">-->
+<!--                                    <i class="fas fa-sync-alt me-2"></i> Train Models Now-->
+<!--                                </button>-->
+<!--                            </form>-->
+<!--                            <p class="small text-muted mt-3"><i class="fas fa-info-circle me-1"></i>Training may take several minutes depending on dataset size.</p>-->
+<!--                        </div>-->
+<!--                    </div>-->
+<!--                </div>-->
+<!--            </div>-->
+<!--        </div>-->
+<!--    </div>-->
+
+<!--    <script id="scripts">-->
+<!--        document.addEventListener('DOMContentLoaded', function() {-->
+<!--            console.log('ML Service Status page loaded');-->
+<!--            -->
+<!--            // Auto-refresh status every 30 seconds-->
+<!--            setTimeout(function() {-->
+<!--                console.log('Auto-refreshing ML service status...');-->
+<!--                window.location.reload();-->
+<!--            }, 30000);-->
+<!--        });-->
+<!--    </script>-->
+<!--</th:block>-->
+<!--</body>-->
+<!--</html>-->
