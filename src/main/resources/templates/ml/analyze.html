@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>AI Analysis - Student Performance DSS</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: layout(~{::title}, ~{::#content}, ~{::#scripts})}">
+    <div id="content">
+        <div class="container-fluid mt-4">
+            <!-- Service Status Card -->
+            <div class="card mb-4" th:classappend="${serviceOnline} ? 'border-success' : 'border-danger'">
+                <div class="card-header" th:classappend="${serviceOnline} ? 'bg-success text-white' : 'bg-danger text-white'">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="fas fa-server me-2"></i>
+                            Python ML Service Status
+                            <span th:if="${serviceOnline}" class="badge bg-light text-success ms-2">
+                                <i class="fas fa-check-circle me-1"></i>ONLINE
+                            </span>
+                            <span th:unless="${serviceOnline}" class="badge bg-light text-danger ms-2">
+                                <i class="fas fa-times-circle me-1"></i>OFFLINE
+                            </span>
+                        </h5>
+                        <small class="text-white-50" th:text="'Service URL: ' + ${serviceUrl}">http://localhost:8000</small>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div th:if="${serviceOnline}">
+                        <div class="alert alert-success mb-0">
+                            <i class="fas fa-check-circle me-2"></i>
+                            <strong>Service is Operational</strong>
+                            <p class="mb-0 mt-2">The Python ML service is running and ready to process requests.</p>
+                        </div>
+                    </div>
+                    <div th:unless="${serviceOnline}">
+                        <div class="alert alert-danger mb-0">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Service is Offline</strong>
+                            <p class="mb-0 mt-2">The Python ML service is not responding. Please ensure the service is running at <code th:text="${serviceUrl}">http://localhost:8000</code></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Page Header -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h1 class="h3 mb-2">
+                        <i class="fas fa-brain text-primary me-2"></i>
+                        AI Model Analysis
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Select an AI model type and provide student information to get predictions and insights.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Analysis Form -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-sliders-h me-2"></i>Analysis Parameters</h5>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/ml/analyze}" method="post" id="analyzeForm">
+                        <!-- Model Type Selection -->
+                        <div class="mb-4">
+                            <label for="modelType" class="form-label fw-bold">
+                                <i class="fas fa-robot me-2"></i>Select AI Model Type
+                            </label>
+                            <select class="form-select form-select-lg" id="modelType" name="modelType" required>
+                                <option value="">-- Choose a model --</option>
+                                <option th:each="entry : ${modelTypes}" 
+                                        th:value="${entry.key}" 
+                                        th:text="${entry.value}">
+                                    Model Type
+                                </option>
+                            </select>
+                            <small class="form-text text-muted">
+                                Choose the type of analysis you want to perform
+                            </small>
+                        </div>
+
+                        <!-- Student ID -->
+                        <div class="mb-4">
+                            <label for="studentId" class="form-label fw-bold">
+                                <i class="fas fa-user me-2"></i>Student ID
+                            </label>
+                            <input type="text" class="form-control form-control-lg" id="studentId" name="studentId" 
+                                   placeholder="e.g., S001" required>
+                            <small class="form-text text-muted">
+                                Enter the student ID (e.g., S001, S002)
+                            </small>
+                        </div>
+
+                        <!-- Subject Selection (for models that need it) -->
+                        <div class="mb-4" id="subjectGroup">
+                            <label for="subjectId" class="form-label fw-bold">
+                                <i class="fas fa-book me-2"></i>Subject
+                            </label>
+                            <select class="form-select form-select-lg" id="subjectId" name="subjectId">
+                                <option value="">-- Choose a subject --</option>
+                                <option th:each="subject : ${subjects}" 
+                                        th:value="${subject.id}" 
+                                        th:text="${subject.subjectCode + ' - ' + subject.subjectName}">
+                                    Subject
+                                </option>
+                            </select>
+                            <small class="form-text text-muted">
+                                Required for Prediction, Classification, and Forecasting models
+                            </small>
+                        </div>
+
+                        <!-- N Future (for Forecasting) -->
+                        <div class="mb-4" id="nFutureGroup" style="display: none;">
+                            <label for="nFuture" class="form-label fw-bold">
+                                <i class="fas fa-calendar-alt me-2"></i>Number of Future Semesters
+                            </label>
+                            <input type="number" class="form-control form-control-lg" id="nFuture" name="nFuture" 
+                                   value="2" min="1" max="10">
+                            <small class="form-text text-muted">
+                                How many future semesters to forecast (default: 2)
+                            </small>
+                        </div>
+
+                        <!-- Submit Button -->
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-primary btn-lg" th:disabled="${!serviceOnline}">
+                                <i class="fas fa-play me-2"></i>Run Analysis
+                            </button>
+                            <small th:if="${!serviceOnline}" class="text-danger text-center mt-2">
+                                <i class="fas fa-exclamation-circle me-1"></i>Service must be online to run analysis
+                            </small>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Model Information Cards -->
+            <div class="row mb-4">
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100 border-primary">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="fas fa-chart-line text-primary me-2"></i>Prediction
+                            </h6>
+                            <p class="card-text small text-muted">
+                                Predicts student's performance percentage and grade in a specific subject. Provides personalized recommendations.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <div class="card h-100 border-warning">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="fas fa-shield-alt text-warning me-2"></i>Classification
+                            </h6>
+                            <p class="card-text small text-muted">
+                                Classifies pass/fail risk level (LOW_RISK, MEDIUM_RISK, HIGH_RISK) with probability scores.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100 border-info">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="fas fa-project-diagram text-info me-2"></i>Clustering
+                            </h6>
+                            <p class="card-text small text-muted">
+                                Groups students into behavioral/performance clusters based on their academic patterns.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100 border-success">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="fas fa-chart-area text-success me-2"></i>Forecasting
+                            </h6>
+                            <p class="card-text small text-muted">
+                                Time-series forecasting of future semester performance based on historical data.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100 border-danger">
+                        <div class="card-body">
+                            <h6 class="card-title">
+                                <i class="fas fa-comments text-danger me-2"></i>NLP Analysis
+                            </h6>
+                            <p class="card-text small text-muted">
+                                Sentiment analysis of student feedback to understand emotional state and concerns.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Training Section -->
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Model Training & Management</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-4">
+                        Train or retrain the AI models. Training may take 30-60 seconds per model. Ensure the Python ML service is online before training.
+                    </p>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="card border-primary h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-brain fa-2x text-primary mb-3"></i>
+                                    <h6 class="card-title">Prediction Models</h6>
+                                    <p class="card-text small text-muted">Train models for all subjects to enable performance predictions.</p>
+                                    <form th:action="@{/ml/train-prediction}" method="post" style="display: inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-primary" 
+                                                th:disabled="${!serviceOnline}"
+                                                onclick="return confirm('Training prediction models may take 30-60 seconds. Continue?');">
+                                            <i class="fas fa-sync-alt me-1"></i>Train Models
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card border-warning h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-shield-alt fa-2x text-warning mb-3"></i>
+                                    <h6 class="card-title">Classification Models</h6>
+                                    <p class="card-text small text-muted">Train models to classify pass/fail risk levels.</p>
+                                    <form th:action="@{/ml/train-classification}" method="post" style="display: inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-warning" 
+                                                th:disabled="${!serviceOnline}"
+                                                onclick="return confirm('Training classification models may take 30-60 seconds. Continue?');">
+                                            <i class="fas fa-sync-alt me-1"></i>Train Models
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card border-info h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-project-diagram fa-2x text-info mb-3"></i>
+                                    <h6 class="card-title">Clustering Model</h6>
+                                    <p class="card-text small text-muted">Train the clustering model to group students.</p>
+                                    <form th:action="@{/ml/train-clustering}" method="post" style="display: inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-info" 
+                                                th:disabled="${!serviceOnline}"
+                                                onclick="return confirm('Training clustering model may take 30-60 seconds. Continue?');">
+                                            <i class="fas fa-sync-alt me-1"></i>Train Model
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${!serviceOnline}" class="alert alert-warning mt-3 mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Service Offline:</strong> Model training requires the Python ML service to be online.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script id="scripts" th:inline="javascript">
+        document.addEventListener('DOMContentLoaded', function() {
+            const modelTypeSelect = document.getElementById('modelType');
+            const subjectGroup = document.getElementById('subjectGroup');
+            const subjectSelect = document.getElementById('subjectId');
+            const nFutureGroup = document.getElementById('nFutureGroup');
+
+            // Show/hide fields based on model type
+            modelTypeSelect.addEventListener('change', function() {
+                const modelType = this.value;
+                
+                // Show subject for PREDICTION, CLASSIFICATION, FORECASTING
+                if (modelType === 'PREDICTION' || modelType === 'CLASSIFICATION' || modelType === 'FORECASTING') {
+                    subjectGroup.style.display = 'block';
+                    subjectSelect.required = true;
+                } else {
+                    subjectGroup.style.display = 'none';
+                    subjectSelect.required = false;
+                }
+
+                // Show n_future only for FORECASTING
+                if (modelType === 'FORECASTING') {
+                    nFutureGroup.style.display = 'block';
+                } else {
+                    nFutureGroup.style.display = 'none';
+                }
+            });
+
+            // Form validation
+            document.getElementById('analyzeForm').addEventListener('submit', function(e) {
+                const modelType = modelTypeSelect.value;
+                const studentId = document.getElementById('studentId').value.trim();
+                
+                if (!modelType) {
+                    e.preventDefault();
+                    alert('Please select a model type.');
+                    return false;
+                }
+                
+                if (!studentId) {
+                    e.preventDefault();
+                    alert('Please enter a student ID.');
+                    return false;
+                }
+
+                if ((modelType === 'PREDICTION' || modelType === 'CLASSIFICATION' || modelType === 'FORECASTING') 
+                    && !subjectSelect.value) {
+                    e.preventDefault();
+                    alert('Please select a subject for this model type.');
+                    return false;
+                }
+            });
+        });
+    </script>
+</th:block>
+</body>
+</html>

@@ -170,10 +170,29 @@
                                             <span th:text="${perf.classParticipation != null ? perf.classParticipation + '/100' : 'N/A'}">8/100</span>
                                         </td>
                                         <td>
-                                            <a th:if="${student != null}" th:href="@{/students/{studentId}/predict/{subjectCode}(studentId=${student.studentId}, subjectCode=${perf.subject.subjectCode})}"
-                                               class="btn btn-sm btn-outline-primary">
-                                                <i class="fas fa-brain"></i> Predict
-                                            </a>
+                                            <div class="d-flex flex-column gap-1">
+                                                <!-- Classification Risk Badge -->
+                                                <div th:if="${classifications != null and classifications.containsKey(perf.subject.subjectCode)}"
+                                                     th:with="classif=${classifications.get(perf.subject.subjectCode)}">
+                                                    <div th:if="${classif != null}">
+                                                        <span th:classappend="${classif.risk_level == 'HIGH' ? 'badge bg-danger' : (classif.risk_level == 'MEDIUM' ? 'badge bg-warning' : 'badge bg-success')}"
+                                                              th:text="${classif.risk_level + ' RISK'}">
+                                                            LOW RISK
+                                                        </span>
+                                                        <small class="d-block text-muted mt-1" 
+                                                               th:if="${classif.prob_pass != null}"
+                                                               th:text="'Pass: ' + ${#numbers.formatDecimal(classif.prob_pass * 100, 1, 1)} + '%'">Pass: 85%</small>
+                                                    </div>
+                                                </div>
+                                                <div th:if="${classifications == null or !classifications.containsKey(perf.subject.subjectCode)}" 
+                                                     class="small text-muted">
+                                                    <i class="fas fa-info-circle"></i> Model not trained
+                                                </div>
+                                                <a th:if="${student != null}" th:href="@{/students/{studentId}/predict/{subjectCode}(studentId=${student.studentId}, subjectCode=${perf.subject.subjectCode})}"
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-brain"></i> Predict
+                                                </a>
+                                            </div>
                                         </td>
                                     </tr>
                                     </tbody>
@@ -269,7 +288,7 @@
                     </div>
 
                     <!-- Quick Predictions -->
-                    <div class="card">
+                    <div class="card mb-3">
                         <div class="card-header bg-primary text-white">
                             <h5 class="mb-0"><i class="fas fa-brain me-2"></i>Quick Predictions</h5>
                         </div>
@@ -298,6 +317,33 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- Model Training Info -->
+                    <div class="card border-info">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fas fa-cog me-2"></i>Model Training</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted small mb-2">If models show "not trained", train them here:</p>
+                            <div class="d-grid gap-2">
+                                <form th:action="@{/ml/train-prediction}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                                        <i class="fas fa-brain me-1"></i> Train Prediction
+                                    </button>
+                                </form>
+                                <form th:action="@{/ml/train-classification}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning w-100">
+                                        <i class="fas fa-shield-alt me-1"></i> Train Classification
+                                    </button>
+                                </form>
+                                <form th:action="@{/ml/train-clustering}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-info w-100">
+                                        <i class="fas fa-project-diagram me-1"></i> Train Clustering
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -309,11 +355,19 @@
             // Performance Distribution Chart
             const ctx = document.getElementById('performanceChart');
             if (ctx) {
-                const performances = /*[[${performances}]]*/ [];
+                // Build arrays directly from Thymeleaf to avoid circular reference issues
+                const labels = [
+                    /*[# th:each="perf : ${performances}"]*/
+                    /*[[${perf.subject.subjectName}]]*/,
+                    /*[/]*/
+                ];
+                const data = [
+                    /*[# th:each="perf : ${performances}"]*/
+                    /*[[${perf.percentage}]]*/,
+                    /*[/]*/
+                ];
                 
-                if (performances && performances.length > 0) {
-                    const labels = performances.map(p => p.subject.subjectName);
-                    const data = performances.map(p => p.percentage);
+                if (labels.length > 0 && data.length > 0) {
                     const colors = ['#3498db', '#2ecc71', '#9b59b6', '#e74c3c', '#f39c12', '#1abc9c'];
                     
                     new Chart(ctx, {

@@ -49,8 +49,27 @@
             </div>
         </div>
 
+        <!-- Model Not Trained Alert -->
+        <div class="row mb-4" th:if="${predictionModelTrained != null and !predictionModelTrained}">
+            <div class="col-12">
+                <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                    <h5 class="alert-heading"><i class="fas fa-exclamation-triangle me-2"></i>Prediction Model Not Trained</h5>
+                    <p class="mb-2" th:text="${modelNotTrainedMessage}">The prediction model for this subject has not been trained yet.</p>
+                    <hr>
+                    <p class="mb-0">
+                        <form th:action="@{/ml/train-prediction}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <i class="fas fa-cog me-1"></i> Train Prediction Models
+                            </button>
+                        </form>
+                        <span class="ms-2 text-muted small">This will train models for all subjects.</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+
         <!-- Main Prediction Results -->
-        <div class="row mb-4">
+        <div class="row mb-4" th:if="${prediction != null and (predictionModelTrained == null or predictionModelTrained)}">
             <!-- Prediction Score Card -->
             <div class="col-lg-8 mb-4">
                 <div class="card prediction-card h-100"
@@ -118,7 +137,7 @@
 
             <!-- Prediction Info Sidebar -->
             <div class="col-lg-4 mb-4">
-                <div class="card h-100">
+                <div class="card h-100 mb-3">
                     <div class="card-header bg-info text-white">
                         <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Prediction Info</h5>
                     </div>
@@ -129,7 +148,7 @@
                         </div>
                         <div class="mb-3">
                             <small class="text-muted d-block">Model Type</small>
-                            <div><i class="fas fa-robot me-2"></i>Enhanced Random Forest</div>
+                            <div><i class="fas fa-robot me-2"></i>Python ML Service</div>
                         </div>
                         <div class="mb-3">
                             <small class="text-muted d-block">Performance Status</small>
@@ -156,6 +175,55 @@
                                class="btn btn-sm btn-outline-info">
                                 <i class="fas fa-laptop me-1"></i> Computer Sci
                             </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Classification Risk Analysis -->
+                <div class="card h-100" th:if="${classification != null and classificationModelTrained}">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Pass/Fail Risk Analysis</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="text-center mb-3">
+                            <div class="h3 fw-bold mb-2"
+                                 th:classappend="${classification.risk_level == 'HIGH' ? 'text-danger' : (classification.risk_level == 'MEDIUM' ? 'text-warning' : 'text-success')}"
+                                 th:text="${classification.risk_level + ' RISK'}">LOW RISK</div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Pass Probability</span>
+                                <strong th:text="${#numbers.formatDecimal(classification.prob_pass * 100, 1, 1)} + '%'">85.5%</strong>
+                            </div>
+                            <div class="progress" style="height: 25px;">
+                                <div class="progress-bar bg-success" 
+                                     th:style="${'width: ' + (classification.prob_pass * 100) + '%'}"
+                                     role="progressbar">
+                                    <span th:text="${#numbers.formatDecimal(classification.prob_pass * 100, 1, 1)} + '%'">85.5%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span>Fail Probability</span>
+                                <strong th:text="${#numbers.formatDecimal(classification.prob_fail * 100, 1, 1)} + '%'">14.5%</strong>
+                            </div>
+                            <div class="progress" style="height: 25px;">
+                                <div class="progress-bar bg-danger" 
+                                     th:style="${'width: ' + (classification.prob_fail * 100) + '%'}"
+                                     role="progressbar">
+                                    <span th:text="${#numbers.formatDecimal(classification.prob_fail * 100, 1, 1)} + '%'">14.5%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="alert" 
+                             th:classappend="${classification.risk_level == 'HIGH' ? 'alert-danger' : (classification.risk_level == 'MEDIUM' ? 'alert-warning' : 'alert-success')}">
+                            <small>
+                                <i class="fas fa-info-circle me-1"></i>
+                                <span th:if="${classification.risk_level == 'HIGH'}">High risk of failing. Immediate intervention recommended.</span>
+                                <span th:if="${classification.risk_level == 'MEDIUM'}">Moderate risk. Monitor progress closely.</span>
+                                <span th:if="${classification.risk_level == 'LOW'}">Low risk. Student is on track to pass.</span>
+                            </small>
                         </div>
                     </div>
                 </div>
@@ -187,6 +255,71 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+                
+                <!-- Model Not Trained Message for Classification -->
+                <div class="card h-100" th:if="${classification == null or !classificationModelTrained}">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i>Classification Model</h5>
+                    </div>
+                    <div class="card-body text-center">
+                        <i class="fas fa-robot fa-3x text-muted mb-3 opacity-50"></i>
+                        <p class="text-muted mb-3">Classification model not trained for this subject.</p>
+                        <form th:action="@{/ml/train-classification}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-primary">
+                                <i class="fas fa-cog me-1"></i> Train Classification Model
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forecasting Section -->
+        <div class="row mb-4" th:if="${forecasting != null and forecastingModelTrained and forecasting.forecasts != null and !forecasting.forecasts.isEmpty()}">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Future Semester Forecast</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-3">Time-series forecast showing predicted performance for upcoming semesters:</p>
+                        <div class="row g-3">
+                            <div th:each="forecast : ${forecasting.forecasts}" class="col-md-3 col-6">
+                                <div class="card border-primary h-100">
+                                    <div class="card-body text-center">
+                                        <div class="h5 text-muted mb-2">Semester</div>
+                                        <div class="h2 fw-bold text-primary mb-2" th:text="${forecast.semester}">1</div>
+                                        <div class="h4 fw-bold mb-2"
+                                             th:classappend="${forecast.predicted_percentage >= 80 ? 'text-success' : (forecast.predicted_percentage >= 70 ? 'text-warning' : 'text-danger')}"
+                                             th:text="${#numbers.formatDecimal(forecast.predicted_percentage, 1, 1)} + '%'">85.5%</div>
+                                        <span class="badge"
+                                              th:classappend="${(forecast.predicted_grade == 'A+' or forecast.predicted_grade == 'A') ? 'bg-success' : ((forecast.predicted_grade == 'B+' or forecast.predicted_grade == 'B') ? 'bg-warning' : 'bg-danger')}"
+                                              th:text="${forecast.predicted_grade}">A</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <canvas id="forecastChart" height="80"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Forecasting Model Not Trained -->
+        <div class="row mb-4" th:if="${forecasting == null or !forecastingModelTrained}">
+            <div class="col-12">
+                <div class="card border-warning">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Forecasting Model</h5>
+                    </div>
+                    <div class="card-body text-center">
+                        <i class="fas fa-chart-line fa-3x text-muted mb-3 opacity-50"></i>
+                        <p class="text-muted mb-3">Forecasting not available. This may be due to insufficient historical data or the model not being trained.</p>
+                        <p class="small text-muted mb-0">Forecasting requires historical performance data across multiple semesters.</p>
                     </div>
                 </div>
             </div>
@@ -350,6 +483,59 @@
                 });
             } catch (e) {
                 console.error('Error loading saved actions:', e);
+            }
+        }
+
+        // Forecast Chart
+        const forecastCtx = document.getElementById('forecastChart');
+        if (forecastCtx) {
+            const forecasts = /*[[${forecasting != null ? forecasting.forecasts : null}]]*/ null;
+            if (forecasts && forecasts.length > 0) {
+                const labels = forecasts.map(f => f.semester || 'N/A');
+                const data = forecasts.map(f => f.predicted_percentage);
+                
+                new Chart(forecastCtx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Predicted Percentage',
+                            data: data,
+                            borderColor: '#3498db',
+                            backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return 'Predicted: ' + context.parsed.y.toFixed(1) + '%';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: false,
+                                min: 0,
+                                max: 100,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + '%';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
             }
         }
     });

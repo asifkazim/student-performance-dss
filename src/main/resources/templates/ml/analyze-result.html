@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Analysis Results - Student Performance DSS</title>
+</head>
+<body>
+<th:block th:replace="~{layout :: layout(~{::title}, ~{::#content}, ~{::#scripts})}">
+    <div id="content">
+        <div class="container-fluid mt-4">
+            <!-- Back Button -->
+            <div class="mb-3">
+                <a th:href="@{/ml/analyze}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Back to Analysis
+                </a>
+            </div>
+
+            <!-- Results Header -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <h1 class="h3 mb-2">
+                        <i class="fas fa-chart-bar text-primary me-2"></i>
+                        Analysis Results
+                    </h1>
+                    <p class="mb-1">
+                        <strong>Student ID:</strong> <span th:text="${studentId}">STU-001</span>
+                    </p>
+                    <p class="mb-0" th:if="${subject != null}">
+                        <strong>Subject:</strong> 
+                        <span th:text="${subject.subjectCode + ' - ' + subject.subjectName}">MATH - Mathematics</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- PREDICTION Results -->
+            <div th:if="${modelType == 'PREDICTION'}" class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-line me-2"></i>Prediction Results
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 text-center mb-4">
+                            <div class="display-1 fw-bold mb-2"
+                                 th:classappend="${response.predicted_percentage >= 80 ? 'text-success' : (response.predicted_percentage >= 70 ? 'text-warning' : 'text-danger')}"
+                                 th:text="${#numbers.formatDecimal(response.predicted_percentage, 1, 1) + '%'}">
+                                78.5%
+                            </div>
+                            <div class="h3 mb-2">
+                                <span class="badge"
+                                      th:classappend="${(response.predicted_grade == 'A' or response.predicted_grade == 'A+') ? 'bg-success' : ((response.predicted_grade == 'B' or response.predicted_grade == 'B+') ? 'bg-warning' : 'bg-danger')}"
+                                      th:text="${response.predicted_grade}">
+                                    C
+                                </span>
+                            </div>
+                            <p class="text-muted mb-0">Predicted Percentage & Grade</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="mb-3"><i class="fas fa-lightbulb me-2"></i>Recommendations</h6>
+                            <div th:if="${response.recommendations != null and !response.recommendations.isEmpty()}">
+                                <ul class="list-group">
+                                    <li th:each="rec : ${response.recommendations}" 
+                                        class="list-group-item"
+                                        th:text="${rec}">
+                                        Recommendation text
+                                    </li>
+                                </ul>
+                            </div>
+                            <div th:if="${response.recommendations == null or response.recommendations.isEmpty()}" 
+                                 class="alert alert-info">
+                                No recommendations available.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CLASSIFICATION Results -->
+            <div th:if="${modelType == 'CLASSIFICATION'}" class="card mb-4">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0">
+                        <i class="fas fa-shield-alt me-2"></i>Classification Results
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <h6 class="mb-3">Pass/Fail Probabilities</h6>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span><i class="fas fa-check-circle text-success me-2"></i>Probability of Pass</span>
+                                    <strong th:text="${#numbers.formatPercent(response.prob_pass, 1, 1)}">32%</strong>
+                                </div>
+                                <div class="progress" style="height: 25px;">
+                                    <div class="progress-bar bg-success" 
+                                         th:style="'width: ' + ${response.prob_pass * 100} + '%'"
+                                         th:text="${#numbers.formatPercent(response.prob_pass, 1, 1)}">
+                                        32%
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span><i class="fas fa-times-circle text-danger me-2"></i>Probability of Fail</span>
+                                    <strong th:text="${#numbers.formatPercent(response.prob_fail, 1, 1)}">68%</strong>
+                                </div>
+                                <div class="progress" style="height: 25px;">
+                                    <div class="progress-bar bg-danger" 
+                                         th:style="'width: ' + ${response.prob_fail * 100} + '%'"
+                                         th:text="${#numbers.formatPercent(response.prob_fail, 1, 1)}">
+                                        68%
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="mb-3">Risk Level</h6>
+                            <div th:switch="${response.risk_level}">
+                                <div th:case="'LOW_RISK'" class="alert alert-success">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    <strong>Low Risk</strong> - Student is likely to pass
+                                </div>
+                                <div th:case="'MEDIUM_RISK'" class="alert alert-warning">
+                                    <i class="fas fa-exclamation-circle me-2"></i>
+                                    <strong>Medium Risk</strong> - Student needs monitoring and support
+                                </div>
+                                <div th:case="'HIGH_RISK'" class="alert alert-danger">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <strong>High Risk</strong> - Immediate intervention required
+                                </div>
+                                <div th:case="*" class="alert alert-secondary">
+                                    <strong>Risk Level:</strong> <span th:text="${response.risk_level}">Unknown</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CLUSTERING Results -->
+            <div th:if="${modelType == 'CLUSTERING'}" class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-project-diagram me-2"></i>Clustering Results
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 text-center mb-4">
+                            <div class="display-1 fw-bold mb-2 text-info"
+                                 th:text="${response.cluster_id}">
+                                2
+                            </div>
+                            <p class="text-muted mb-0">Cluster ID</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="mb-3">Cluster Interpretation</h6>
+                            <div th:switch="${response.cluster_id}">
+                                <div th:case="0" class="alert alert-success">
+                                    <i class="fas fa-star me-2"></i>
+                                    <strong>Cluster 0 - High Performance Group</strong><br>
+                                    Students with excellent academic performance and strong study habits.
+                                </div>
+                                <div th:case="1" class="alert alert-warning">
+                                    <i class="fas fa-chart-line me-2"></i>
+                                    <strong>Cluster 1 - Average Performance Group</strong><br>
+                                    Students with moderate performance who may benefit from additional support.
+                                </div>
+                                <div th:case="2" class="alert alert-danger">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <strong>Cluster 2 - At-Risk Group</strong><br>
+                                    Students who may need intervention and additional academic support.
+                                </div>
+                                <div th:case="*" class="alert alert-secondary">
+                                    <strong>Cluster <span th:text="${response.cluster_id}">N</span></strong><br>
+                                    Student belongs to this behavioral/performance group.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- FORECASTING Results -->
+            <div th:if="${modelType == 'FORECASTING'}" class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-area me-2"></i>Forecasting Results
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        Forecast for <strong th:text="${nFuture}">2</strong> future semester(s)
+                    </p>
+                    <div th:if="${response.forecasts != null and !response.forecasts.isEmpty()}">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Semester</th>
+                                        <th>Predicted Percentage</th>
+                                        <th>Predicted Grade</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="forecast : ${response.forecasts}">
+                                        <td th:text="${forecast.semester}">5</td>
+                                        <td>
+                                            <span th:classappend="${forecast.predicted_percentage >= 80 ? 'text-success' : (forecast.predicted_percentage >= 70 ? 'text-warning' : 'text-danger')}"
+                                                  th:text="${#numbers.formatDecimal(forecast.predicted_percentage, 1, 1) + '%'}">
+                                                78.4%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge"
+                                                  th:classappend="${(forecast.predicted_grade == 'A' or forecast.predicted_grade == 'A+') ? 'bg-success' : ((forecast.predicted_grade == 'B' or forecast.predicted_grade == 'B+') ? 'bg-warning' : 'bg-danger')}"
+                                                  th:text="${forecast.predicted_grade}">
+                                                C
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div th:if="${response.forecasts == null or response.forecasts.isEmpty()}" 
+                         class="alert alert-info">
+                        No forecast data available.
+                    </div>
+                </div>
+            </div>
+
+            <!-- NLP Results -->
+            <div th:if="${modelType == 'NLP'}" class="card mb-4">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-comments me-2"></i>NLP Sentiment Analysis Results
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6 class="mb-3">Sentiment Label</h6>
+                            <div th:switch="${response.sentiment_label}">
+                                <div th:case="'positive'" class="alert alert-success">
+                                    <i class="fas fa-smile me-2"></i>
+                                    <strong>Positive Sentiment</strong><br>
+                                    Student feedback shows positive emotions and satisfaction.
+                                </div>
+                                <div th:case="'neutral'" class="alert alert-secondary">
+                                    <i class="fas fa-meh me-2"></i>
+                                    <strong>Neutral Sentiment</strong><br>
+                                    Student feedback shows neutral emotions.
+                                </div>
+                                <div th:case="'negative'" class="alert alert-danger">
+                                    <i class="fas fa-frown me-2"></i>
+                                    <strong>Negative Sentiment</strong><br>
+                                    Student feedback shows concerns and negative emotions. Intervention may be needed.
+                                </div>
+                                <div th:case="*" class="alert alert-info">
+                                    <strong>Sentiment:</strong> <span th:text="${response.sentiment_label}">Unknown</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="mb-3">Sentiment Score</h6>
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span>Compound Score</span>
+                                    <strong th:text="${#numbers.formatDecimal(response.sentiment_score, 2, 2)}">-0.32</strong>
+                                </div>
+                                <div class="progress" style="height: 25px;">
+                                    <div class="progress-bar"
+                                         th:classappend="${response.sentiment_score >= 0.05 ? 'bg-success' : (response.sentiment_score <= -0.05 ? 'bg-danger' : 'bg-secondary')}"
+                                         th:style="'width: ' + ${(response.sentiment_score + 1) * 50} + '%'">
+                                        <span th:text="${#numbers.formatDecimal(response.sentiment_score, 2, 2)">-0.32</span>
+                                    </div>
+                                </div>
+                                <small class="text-muted">
+                                    Range: -1.0 (very negative) to +1.0 (very positive)
+                                </small>
+                            </div>
+                            <div>
+                                <strong>Feedback Count:</strong> 
+                                <span class="badge bg-info" th:text="${response.feedback_count}">5</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div th:if="${response.sample_feedbacks != null and !response.sample_feedbacks.isEmpty()}">
+                        <h6 class="mb-3"><i class="fas fa-comment-dots me-2"></i>Sample Feedbacks</h6>
+                        <div class="list-group">
+                            <div th:each="feedback : ${response.sample_feedbacks}" 
+                                 class="list-group-item"
+                                 th:text="${feedback}">
+                                Sample feedback text
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${response.sample_feedbacks == null or response.sample_feedbacks.isEmpty()}" 
+                         class="alert alert-info">
+                        No sample feedbacks available.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a th:href="@{/ml/analyze}" class="btn btn-primary">
+                            <i class="fas fa-redo me-2"></i>Run Another Analysis
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script id="scripts" th:inline="javascript">
+        // Any page-specific JavaScript can go here
+    </script>
+</th:block>
+</body>
+</html>
+

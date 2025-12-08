@@ -67,11 +67,30 @@ public class StudentController {
     public String viewStudent(@PathVariable Long id, Model model) {
         Optional<Student> student = studentService.getStudentById(id);
         if (student.isPresent()) {
+            String studentId = student.get().getStudentId();
             model.addAttribute("student", student.get());
 
             // Get academic summary
-            var summary = studentService.getStudentAcademicSummary(student.get().getStudentId());
+            var summary = studentService.getStudentAcademicSummary(studentId);
             model.addAttribute("summary", summary);
+
+            // Get clustering information with meaningful description
+            try {
+                var clusteringInfo = studentService.getClusteringWithDescription(studentId);
+                model.addAttribute("clusteringInfo", clusteringInfo);
+            } catch (Exception e) {
+                // Clustering failed, continue without it
+                model.addAttribute("clusteringError", e.getMessage());
+            }
+
+            // Get NLP sentiment analysis
+            try {
+                var nlpAnalysis = studentService.getNlpAnalysis(studentId);
+                model.addAttribute("nlpAnalysis", nlpAnalysis);
+            } catch (Exception e) {
+                // NLP failed, continue without it
+                model.addAttribute("nlpError", e.getMessage());
+            }
 
             return "students/view";
         } else {
@@ -93,6 +112,19 @@ public class StudentController {
             List<StudentAssessment> assessments = studentService.getStudentAssessments(studentId);
             model.addAttribute("assessments", assessments);
 
+            // Get classification risk levels for all subjects
+            try {
+                var classifications = studentService.getClassificationForAllSubjects(studentId);
+                model.addAttribute("classifications", classifications);
+            } catch (Exception e) {
+                // Classification failed, continue without it
+                model.addAttribute("classificationError", e.getMessage());
+            }
+
+            // Get academic summary for overall stats
+            var summary = studentService.getStudentAcademicSummary(studentId);
+            model.addAttribute("summary", summary);
+
             return "students/performance";
         } else {
             return "redirect:/students";
@@ -103,6 +135,7 @@ public class StudentController {
     public String predictPerformance(@PathVariable String studentId,
                                      @PathVariable String subjectCode,
                                      @RequestParam(defaultValue = "Fall 2024") String semester,
+                                     @RequestParam(defaultValue = "2") Integer nFuture,
                                      Model model) {
         try {
             PerformancePrediction prediction = studentService.predictPerformance(studentId, subjectCode, semester);
@@ -110,7 +143,42 @@ public class StudentController {
 
             model.addAttribute("prediction", prediction);
             model.addAttribute("student", student.orElse(null));
+            model.addAttribute("subjectCode", subjectCode);
+            model.addAttribute("predictionModelTrained", true);
+
+            // Get classification for this subject
+            var classification = studentService.getClassification(studentId, subjectCode);
+            model.addAttribute("classification", classification);
+            model.addAttribute("classificationModelTrained", classification != null);
+
+            // Get forecasting for future semesters
+            var forecasting = studentService.getForecasting(studentId, subjectCode, nFuture);
+            model.addAttribute("forecasting", forecasting);
+            model.addAttribute("forecastingModelTrained", forecasting != null);
+
             return "students/prediction";
+        } catch (RuntimeException e) {
+            // Check if it's a model not trained error
+            if (e.getMessage() != null && e.getMessage().contains("not trained")) {
+                Optional<Student> student = studentService.getStudentByStudentId(studentId);
+                model.addAttribute("student", student.orElse(null));
+                model.addAttribute("subjectCode", subjectCode);
+                model.addAttribute("predictionModelTrained", false);
+                model.addAttribute("modelNotTrainedMessage", e.getMessage());
+                
+                // Still try to get classification and forecasting
+                var classification = studentService.getClassification(studentId, subjectCode);
+                model.addAttribute("classification", classification);
+                model.addAttribute("classificationModelTrained", classification != null);
+                
+                var forecasting = studentService.getForecasting(studentId, subjectCode, nFuture);
+                model.addAttribute("forecasting", forecasting);
+                model.addAttribute("forecastingModelTrained", forecasting != null);
+                
+                return "students/prediction";
+            }
+            model.addAttribute("errorMessage", "Prediction failed: " + e.getMessage());
+            return "redirect:/students/" + studentId + "/performance";
         } catch (Exception e) {
             model.addAttribute("errorMessage", "Prediction failed: " + e.getMessage());
             return "redirect:/students/" + studentId + "/performance";

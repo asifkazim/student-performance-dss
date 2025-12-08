@@ -14,8 +14,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
- * ML Model Service - Manages subject-specific model training and prediction
+ * ML Model Service - DEPRECATED: This service is no longer used.
+ * All ML operations now use the Python ML service via PythonDssClient.
+ * This class is kept for backward compatibility but should not be used for new code.
+ * 
+ * @deprecated Use PythonDssClient instead for all ML operations
  */
+@Deprecated
 @Service
 public class MLModelService {
     private static final Logger logger = LoggerFactory.getLogger(MLModelService.class);
@@ -38,7 +43,9 @@ public class MLModelService {
     
     /**
      * Train model for specific subject
+     * @deprecated Use PythonDssClient.trainPrediction() instead
      */
+    @Deprecated
     public TrainingResult trainModel(String subjectCode) {
         try {
             logger.info("Training model for subject: {}", subjectCode != null ? subjectCode : "ALL");
@@ -54,13 +61,22 @@ public class MLModelService {
                 return new TrainingResult(false, "No training data available", null, 0, 0, 0, 0);
             }
             
+            // Validate minimum sample size (need at least 10 samples for meaningful regression)
+            if (trainingData.size() < 10) {
+                logger.warn("Insufficient training data for subject {}: {} samples (minimum 10 required)", 
+                    subjectCode, trainingData.size());
+                return new TrainingResult(false, 
+                    String.format("Insufficient training data: %d samples (minimum 10 required)", trainingData.size()), 
+                    null, 0, 0, 0, 0);
+            }
+            
             // Convert to MLModel training examples
             List<MLModel.TrainingExample> examples = trainingData.stream()
                 .map(td -> new MLModel.TrainingExample(td.features, td.target))
                 .collect(Collectors.toList());
             
-            // Create and train model
-            MLModel model = new MLModel(subjectCode, "StatisticalRegression");
+            // Create and train model using OLS regression
+            MLModel model = new MLModel(subjectCode, "OLSRegression");
             model.train(examples);
             
             // Cache the model with proper key
@@ -76,7 +92,7 @@ public class MLModelService {
                 true,
                 "Model trained on " + trainingData.size() + " records" + 
                 (subjectCode != null ? " (subject: " + subjectCode + ")" : ""),
-                "statistical_regression",
+                "ols_regression",
                 metrics.getOrDefault("train_r2", 0.0),
                 metrics.getOrDefault("test_r2", 0.0),
                 metrics.getOrDefault("training_time", 0.0),
@@ -92,7 +108,9 @@ public class MLModelService {
     
     /**
      * Get or load model for subject
+     * @deprecated Use PythonDssClient.predict() instead
      */
+    @Deprecated
     public MLModel getModel(String subjectCode) {
         // Handle null subjectCode for "all subjects"
         String cacheKey = subjectCode != null ? subjectCode : "ALL";
@@ -112,12 +130,14 @@ public class MLModelService {
         }
         
         // Return untrained model as fallback
-        return new MLModel(subjectCode, "StatisticalRegression");
+        return new MLModel(subjectCode, "OLSRegression");
     }
     
     /**
      * Predict performance for student and subject
+     * @deprecated Use PythonDssClient.predict() instead
      */
+    @Deprecated
     public PredictionResult predict(String studentId, String subjectCode, 
                                    Map<String, Double> additionalFeatures) {
         try {
@@ -126,7 +146,9 @@ public class MLModelService {
             logger.info("Model for subject {} is trained: {}", subjectCode, model.isTrained());
             
             // Fetch student-specific features from DB
-            Map<String, Double> features = fetchStudentFeatures(studentId, subjectCode);
+            // EXCLUDE the target subject to prevent data leakage - we're predicting for this subject,
+            // so we shouldn't use its current performance as a feature
+            Map<String, Double> features = fetchStudentFeatures(studentId, null, subjectCode);
             logger.info("Fetched features for student {} subject {}: {}", studentId, subjectCode, features);
             
             // Merge with additional features
@@ -183,10 +205,12 @@ public class MLModelService {
             }
             
             for (StudentSubjectPerformance perf : performances) {
-                // Get student features
+                // Get student features - EXCLUDE the target subject to prevent data leakage
+                // When training for a subject, we shouldn't use that subject's performance as a feature
                 Map<String, Double> features = fetchStudentFeatures(
                     perf.getStudent().getStudentId(), 
-                    subjectCode
+                    null, // Don't fetch subject-specific features
+                    subjectCode // Exclude this subject to prevent data leakage
                 );
                 
                 // Target is the percentage
@@ -206,12 +230,15 @@ public class MLModelService {
     
     /**
      * Fetch student features from database
+     * @param studentId The student ID
+     * @param subjectCodeForFeatures If provided, fetch subject-specific features for OTHER subjects (not this one)
+     * @param excludeSubjectCode If provided, exclude this subject's performance (to prevent data leakage)
      */
-    private Map<String, Double> fetchStudentFeatures(String studentId, String subjectCode) {
+    private Map<String, Double> fetchStudentFeatures(String studentId, String subjectCodeForFeatures, String excludeSubjectCode) {
         Map<String, Double> features = new HashMap<>();
         
         try {
-            // Get general student features
+            // Get general student features (overall, not subject-specific)
             StudentFeatures sf = featuresRepository.findByStudent_StudentId(studentId).orElse(null);
             
             if (sf == null) {
@@ -219,6 +246,8 @@ public class MLModelService {
             } else {
                 logger.debug("Found StudentFeatures for student {}: overallAverage={}", studentId, sf.getOverallAverage());
                 
+                // Use overall average from general features (across all subjects)
+                // DO NOT override with subject-specific performance to avoid data leakage
                 if (sf.getOverallAverage() != null) features.put("overallAverage", sf.getOverallAverage());
                 if (sf.getAverageExamScore() != null) features.put("averageExamScore", sf.getAverageExamScore());
                 if (sf.getAverageHomeworkScore() != null) features.put("averageHomeworkScore", sf.getAverageHomeworkScore());
@@ -237,38 +266,23 @@ public class MLModelService {
                 if (sf.getSleepHours() != null) features.put("sleepHours", sf.getSleepHours());
             }
             
-            // Get subject-specific features if subjectCode provided
-            if (subjectCode != null && !subjectCode.isEmpty()) {
-                Subject subject = subjectRepository.findBySubjectCode(subjectCode).orElse(null);
-                if (subject == null) {
-                    logger.warn("Subject not found for code: {}", subjectCode);
-                } else {
-                    StudentSubjectPerformance perf = performanceRepository
-                        .findByStudent_StudentIdAndSubject(studentId, subject)
-                        .orElse(null);
-                    
-                    if (perf == null) {
-                        logger.warn("No StudentSubjectPerformance found for student {} in subject {}", studentId, subjectCode);
-                    } else {
-                        logger.debug("Found subject-specific performance: percentage={}", perf.getPercentage());
-                        
-                        // Add subject-specific score as separate key for fallback prediction
-                        if (perf.getPercentage() != null) {
-                            features.put("subjectSpecificScore", perf.getPercentage());
-                            // Also override overallAverage for trained models
-                            features.put("overallAverage", perf.getPercentage());
-                        }
-                        if (perf.getAttendanceRate() != null) features.put("overallAttendanceRate", perf.getAttendanceRate());
-                        if (perf.getClassParticipation() != null) features.put("averageClassParticipation", perf.getClassParticipation().doubleValue());
-                    }
-                }
+            // Get subject-specific features for OTHER subjects (if subjectCodeForFeatures provided)
+            // Only use this if we want to include features from a different subject as context
+            // For now, we'll keep this simple and not include other subject features
+            
+            // IMPORTANT: Do NOT include the target subject's performance as a feature
+            // This would create data leakage - using the answer to predict the answer
+            // The excludeSubjectCode parameter prevents this
+            
+            if (excludeSubjectCode != null && !excludeSubjectCode.isEmpty()) {
+                logger.debug("Excluding subject {} from features to prevent data leakage", excludeSubjectCode);
             }
             
         } catch (Exception e) {
             logger.error("Error fetching student features for {}", studentId, e);
         }
         
-        logger.debug("Final feature map for student {} subject {}: {}", studentId, subjectCode, features);
+        logger.debug("Final feature map for student {} (excludeSubject: {}): {}", studentId, excludeSubjectCode, features);
         return features;
     }
     
